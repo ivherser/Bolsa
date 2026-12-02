@@ -327,3 +327,28 @@ def test_get_quote(monkeypatch):
     _, hit = _data.get_quote("SPY")
     assert hit is True  # TTL de 60 s
     assert len(calls) == 1
+
+
+def test_arorc_atm_put_and_vix():
+    chain = {
+        "calls": [contract(100, 2.0, 2.4)],
+        "puts": [contract(100, 2.0, 2.4)],
+    }
+    p = FakeProvider(
+        quotes={
+            "QQQ": {"last": SPOT, "previous_close": 98.0, "volume": 1},
+            "^VXN": {"last": 22.346},
+        },
+        expirations={"QQQ": (exp(30),)},
+        chains={("QQQ", exp(30)): chain},
+    )
+    item = run_overview(params(tickers=["QQQ"]), provider=p, today=TODAY).items[0]
+    assert item.arorc == pytest.approx(round(2.2 / (100 - 2.2) * 100 * 365 / 30, 2))
+    assert item.vix == pytest.approx(22.35)
+
+
+def test_vix_none_when_unmapped_or_failing():
+    p = FakeProvider(expirations={}, fail={"^VXAPL"})
+    items = run_overview(params(tickers=["AAA", "AAPL"]), provider=p, today=TODAY).items
+    assert all(it.vix is None for it in items)
+    assert items[1].error == "Sin opciones listadas"

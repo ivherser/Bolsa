@@ -21,6 +21,7 @@ from _models import (
     TickerOverview,
 )
 from _screener import _env_float, _market_today
+from _volindex import annualized_ror, vol_index_for
 
 logger = logging.getLogger(__name__)
 
@@ -159,6 +160,15 @@ def _overview_item(
         }
     )
 
+    vix = None
+    vix_symbol = vol_index_for(ticker)
+    if vix_symbol is not None:
+        try:
+            vix = round(provider.get_quote(vix_symbol)[0]["last"], 2)
+        except Exception:
+            logger.info("Índice de volatilidad %s no disponible", vix_symbol)
+    base["vix"] = vix
+
     expirations, _ = provider.get_expirations(ticker)
     if not expirations:
         return TickerOverview(**base, error="Sin opciones listadas")
@@ -189,12 +199,16 @@ def _overview_item(
     call_leg = _atm_leg(calls[atm_strike], spot, T, r, "call")
     put_leg = _atm_leg(puts[atm_strike], spot, T, r, "put")
     ivs = [leg.iv for leg in (call_leg, put_leg) if leg is not None]
+    arorc = None
+    if put_leg is not None and atm_strike - put_leg.mid >= 0.01:
+        arorc = annualized_ror(put_leg.mid / (atm_strike - put_leg.mid) * 100.0, dte)
     return TickerOverview(
         **base,
         expiration=exp_str,
         dte=dte,
         atm_strike=atm_strike,
         atm_iv=round(sum(ivs) / len(ivs), 2) if ivs else None,
+        arorc=round(arorc, 2) if arorc is not None else None,
         call=call_leg,
         put=put_leg,
     )

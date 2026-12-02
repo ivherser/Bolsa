@@ -24,6 +24,8 @@ export const OVERVIEW_SORT_KEYS: readonly OverviewSortKey[] = [
   "dte",
   "atm_strike",
   "atm_iv",
+  "vix",
+  "arorc",
 ];
 
 export function defaultState(): PersistedState {
@@ -42,6 +44,8 @@ const ENUM_RULES: Partial<Record<keyof Filters, readonly unknown[]>> = {
   sort_by: [
     "ror_day",
     "ror",
+    "arorc",
+    "vix",
     "pop",
     "iv",
     "delta",

@@ -6,6 +6,8 @@ export type SortOrder = "asc" | "desc";
 export type SortField =
   | "ror_day"
   | "ror"
+  | "arorc"
+  | "vix"
   | "pop"
   | "iv"
   | "delta"
@@ -52,6 +54,8 @@ export interface OptionResult {
   pop: number;
   ror: number | null;
   ror_day: number | null;
+  arorc: number | null;
+  vix: number | null;
 }
 
 export interface ScreenerMeta {
@@ -103,6 +107,8 @@ export interface TickerOverviewItem {
   high_52w: number | null;
   low_52w: number | null;
   hv_percentile_52w: number | null;
+  vix: number | null;
+  arorc: number | null;
   call: AtmLeg | null;
   put: AtmLeg | null;
   error: string | null;
@@ -205,4 +211,6 @@ export type OverviewSortKey =
   | "hv_percentile_52w"
   | "dte"
   | "atm_strike"
-  | "atm_iv";
+  | "atm_iv"
+  | "vix"
+  | "arorc";

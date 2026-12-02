@@ -105,6 +105,11 @@ export default function DetailPanel({ result: r, onClose }: Props) {
         </dt>
         <dd>{r.ror_day === null ? "—" : `${nf.format(r.ror_day)}%`}</dd>
         <dt>
+          ARORC
+          <Info k="arorc" />
+        </dt>
+        <dd>{r.arorc === null ? "—" : `${nf.format(r.arorc)}%`}</dd>
+        <dt>
           Delta
           <Info k="delta" />
         </dt>

@@ -22,12 +22,15 @@ from _models import (
     ScreenerResponse,
     SortField,
 )
+from _volindex import annualized_ror, vol_index_for
 
 logger = logging.getLogger(__name__)
 
 
 class DataProvider(Protocol):
     def get_spot(self, ticker: str) -> tuple[float, bool]: ...
+
+    def get_quote(self, ticker: str) -> tuple[dict, bool]: ...
 
     def get_expirations(self, ticker: str) -> tuple[tuple[str, ...], bool]: ...
 
@@ -88,6 +91,12 @@ def run_screener(
         # Fase 1: spot + expiraciones por ticker.
         spot_futs = {t: executor.submit(provider.get_spot, t) for t in params.tickers}
         exp_futs = {t: executor.submit(provider.get_expirations, t) for t in params.tickers}
+        vix_symbols = {t: vol_index_for(t) for t in params.tickers}
+        vix_futs = {
+            sym: executor.submit(provider.get_quote, sym)
+            for sym in set(vix_symbols.values())
+            if sym is not None
+        }
         per_ticker_exp: dict[str, list[tuple[str, date, int]]] = {}
         for t in params.tickers:
             try:
@@ -153,6 +162,14 @@ def run_screener(
                 logger.exception("Error obteniendo cadena %s %s", t, exp_str)
                 warnings.append(f"{t} {exp_str}: cadena no disponible")
 
+        vix_values: dict[str, float] = {}
+        for sym, fut in vix_futs.items():
+            left = deadline_s - (time.monotonic() - start)
+            try:
+                vix_values[sym] = round(fut.result(timeout=max(left, 0))[0]["last"], 2)
+            except Exception:
+                logger.info("Índice de volatilidad %s no disponible", sym)
+
         # Fase 3: evaluar contratos.
         option_types = ("put", "call") if params.option_type == "both" else (params.option_type,)
         for t, exps in per_ticker_exp.items():
@@ -178,6 +195,8 @@ def run_screener(
                             )
                             continue
                         if res is not None:
+                            sym = vix_symbols.get(t)
+                            res.vix = vix_values.get(sym) if sym else None
                             results.append(res)
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
@@ -208,6 +227,8 @@ def run_screener(
 _SORT_ACCESSORS: dict[SortField, Callable[[OptionResult], float | str | None]] = {
     "ror_day": lambda o: o.ror_day,
     "ror": lambda o: o.ror,
+    "arorc": lambda o: o.arorc,
+    "vix": lambda o: o.vix,
     "pop": lambda o: o.pop,
     "iv": lambda o: o.iv,
     "delta": lambda o: abs(o.greeks.delta),
@@ -379,4 +400,5 @@ def _evaluate_contract(
         pop=round(pop * 100.0, 2),
         ror=_round(ror),
         ror_day=_round(ror_day, 4),
+        arorc=_round(annualized_ror(ror, dte)),
     )

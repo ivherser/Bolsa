@@ -27,6 +27,8 @@ const COLS: Col[] = [
   { field: "iv", label: "IV %", help: "iv" },
   { field: "pop", label: "POP %", help: "pop" },
   { field: "ror_day", label: "RoR/día %", help: "ror_day" },
+  { field: "arorc", label: "ARORC %", help: "arorc" },
+  { field: "vix", label: "VIX", help: "vix" },
 ];
 
 interface Props {
@@ -129,6 +131,8 @@ export default function ResultsTable({
                 <td>{nf.format(r.iv)}</td>
                 <td>{nf.format(r.pop)}</td>
                 <td>{fmt(r.ror_day)}</td>
+                <td>{fmt(r.arorc)}</td>
+                <td>{fmt(r.vix)}</td>
               </tr>
             ))}
           </tbody>

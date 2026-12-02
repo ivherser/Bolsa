@@ -51,7 +51,7 @@ vercel.json       # build del frontend + configuración de la función
 
 Parámetros desconocidos → `400 {"error":"Parámetros inválidos","details":[…]}`.
 
-`GET /api/overview?tickers=…&dte=30` devuelve por cada ticker su cotización (último, cierre previo, variación, volumen), estadísticas de volatilidad/rango de 52 semanas (a partir del histórico diario de 2 años) y las griegas ATM (call y put) de la expiración más cercana al `dte` objetivo: `{"items": [{"ticker","spot","previous_close","change","change_pct","volume","hv30","range52w_pct","high_52w","low_52w","hv_percentile_52w","expiration","dte","atm_strike","atm_iv","call","put","error"}], "meta": {"risk_free_rate","generated_at","truncated","warnings"}}`. Caché: `no-cache` al navegador y `Vercel-CDN-Cache-Control: max-age=60, stale-while-revalidate=120`; errores `no-store`. El panel «Resumen de tickers» lo muestra encima de la tabla de resultados; un clic en una fila abre el panel de detalle (velas + cadena de opciones).
+`GET /api/overview?tickers=…&dte=30` devuelve por cada ticker su cotización (último, cierre previo, variación, volumen), estadísticas de volatilidad/rango de 52 semanas (a partir del histórico diario de 2 años) y las griegas ATM (call y put) de la expiración más cercana al `dte` objetivo: `{"items": [{"ticker","spot","previous_close","change","change_pct","volume","hv30","range52w_pct","high_52w","low_52w","hv_percentile_52w","vix","arorc","expiration","dte","atm_strike","atm_iv","call","put","error"}], "meta": {"risk_free_rate","generated_at","truncated","warnings"}}`. Caché: `no-cache` al navegador y `Vercel-CDN-Cache-Control: max-age=60, stale-while-revalidate=120`; errores `no-store`. El panel «Resumen de tickers» lo muestra encima de la tabla de resultados; un clic en una fila abre el panel de detalle (velas + cadena de opciones).
 
 - `hv30` (VH 30d): desviación típica (ddof=1) de los últimos 30 retornos log diarios del cierre × √252 × 100 (%). `null` con <31 cierres.
 - `range52w_pct` (Pos. 52s): (spot − mín 52s)/(máx 52s − mín 52s) × 100 con los últimos 252 días, acotado a 0–100; `high_52w`/`low_52w` dan los extremos.
@@ -72,7 +72,7 @@ Los tickers, el preset y los filtros se guardan en el navegador (localStorage, c
 
 `{"results": [OptionResult…], "meta": {tickers, spots, risk_free_rate, generated_at, expirations_scanned, cache_hits, truncated, warnings, count}}`
 
-Cada `OptionResult` incluye: contrato, tipo, estrategia, expiración, DTE, spot, strike (y `long_strike`/`width` en spreads), bid/ask/mid/last, `spread_pct`, volumen, OI, IV (%), griegas del tramo corto/principal, `premium` (por acción), `breakeven`, `max_profit`/`max_loss` por contrato en USD (null = ilimitado), `pop`, `ror`, `ror_day`.
+Cada `OptionResult` incluye: contrato, tipo, estrategia, expiración, DTE, spot, strike (y `long_strike`/`width` en spreads), bid/ask/mid/last, `spread_pct`, volumen, OI, IV (%), griegas del tramo corto/principal, `premium` (por acción), `breakeven`, `max_profit`/`max_loss` por contrato en USD (null = ilimitado), `pop`, `ror`, `ror_day`, `arorc`, `vix`.
 
 ## Métricas
 
@@ -80,7 +80,8 @@ Cada `OptionResult` incluye: contrato, tipo, estrategia, expiración, DTE, spot,
 - `premium` (por acción): mid en venta/compra; crédito neto en credit spread.
 - **Breakeven**: put corto K−prem; call corto K+prem; spread put K−crédito / call K+crédito; long call K+mid / long put K−mid.
 - **POP** (probabilidad de beneficio, modelo lognormal neutral al riesgo): venta y spread → prob. de expirar OTM en el strike corto; long → prob. de superar el breakeven.
-- **RoR** = max_profit/max_loss×100; **RoR/día** = RoR/DTE.
+- **RoR** = max_profit/max_loss×100; **RoR/día** = RoR/DTE; **ARORC** = RoR×365/DTE (en una put vendida: Prima/(Strike−Prima)×365/DTE×100).
+- **VIX**: índice de volatilidad de Cboe propio del subyacente según `api/_volindex.py` (SPY→^VIX, QQQ→^VXN, AAPL→^VXAPL…); `null` si no existe o Yahoo no responde.
 - **Griegas**: Black-Scholes sin dividendos, T = max(DTE,1)/365, r = `RISK_FREE_RATE`, sigma = IV de Yahoo. Theta por día natural; vega por punto de volatilidad.
 
 ## Desarrollo local

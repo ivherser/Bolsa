@@ -34,6 +34,11 @@ class FakeProvider:
             raise RuntimeError("boom")
         return self.spots.get(ticker, SPOT), False
 
+    def get_quote(self, ticker):
+        if ticker in self.fail:
+            raise RuntimeError("boom")
+        return {"last": self.spots.get(ticker, SPOT)}, False
+
     def get_expirations(self, ticker):
         if ticker in self.fail:
             raise RuntimeError("boom")
@@ -307,3 +312,35 @@ def test_no_expirations_warning():
     p = FakeProvider(expirations={"AAA": ()})
     resp = run_screener(base_params(), provider=p, today=TODAY)
     assert resp.meta.warnings == ["AAA: sin opciones listadas"]
+
+
+def test_arorc_and_vix():
+    p = FakeProvider(
+        spots={"SPY": 100.0, "^VIX": 18.456},
+        expirations={"SPY": (exp(30),)},
+        chains={("SPY", exp(30)): puts_chain()},
+    )
+    resp = run_screener(
+        base_params(tickers=["SPY"], option_type="put", strategy="short", sort_by="arorc"),
+        provider=p,
+        today=TODAY,
+    )
+    r = [x for x in resp.results if x.strike == 90][0]
+    assert r.arorc == pytest.approx(round(1.2 / (90 - 1.2) * 100 * 365 / 30, 2), abs=0.01)
+    assert r.vix == pytest.approx(18.46)
+    arorcs = [x.arorc for x in resp.results]
+    assert arorcs == sorted(arorcs, reverse=True)
+
+
+def test_vix_none_without_index_or_on_failure():
+    p = FakeProvider(
+        expirations={"AAA": (exp(30),), "AAPL": (exp(30),)},
+        chains={("AAA", exp(30)): puts_chain(), ("AAPL", exp(30)): puts_chain()},
+        fail={"^VXAPL"},
+    )
+    resp = run_screener(
+        base_params(tickers=["AAA", "AAPL"], option_type="put"), provider=p, today=TODAY
+    )
+    assert resp.results
+    assert all(r.vix is None for r in resp.results)
+    assert not resp.meta.warnings

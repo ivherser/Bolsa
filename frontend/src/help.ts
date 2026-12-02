@@ -26,6 +26,11 @@ export const HELP = {
   sort_order: "Orden ascendente o descendente.",
   ror: "RoR (Return on Risk): beneficio máximo / riesgo máximo de la operación.",
   ror_day: "RoR/día: Return on Risk dividido entre los días hasta el vencimiento. Permite comparar plazos distintos.",
+  arorc:
+    "ARORC (Annualized Return On Risk Capital): RoR anualizado = beneficio máx / riesgo máx × 365 / DTE × 100. En una put vendida: Prima / (Strike − Prima) × 365 / DTE × 100.",
+  arorc_atm:
+    "ARORC put ATM: Prima / (Strike − Prima) × 365 / DTE × 100 vendiendo la put ATM de la expiración elegida (prima = mid).",
+  vix: "VIX: índice de volatilidad implícita de Cboe propio del subyacente (VIX para SPY, VXN para QQQ, VXAPL para AAPL…). Vacío si no existe para ese ticker.",
   strike: "Strike: precio de ejercicio de la opción.",
   bid: "Bid: mejor precio al que alguien compra la opción ahora mismo (lo que cobras si vendes).",
   ask: "Ask: mejor precio al que alguien vende la opción ahora mismo (lo que pagas si compras).",

@@ -24,6 +24,8 @@ Strategy = Literal["short", "credit_spread", "long"]
 SortField = Literal[
     "ror_day",
     "ror",
+    "arorc",
+    "vix",
     "pop",
     "iv",
     "delta",
@@ -137,6 +139,8 @@ class OptionResult(BaseModel):
     pop: float  # porcentaje
     ror: float | None = None  # porcentaje
     ror_day: float | None = None  # porcentaje
+    arorc: float | None = None  # RoR anualizado, porcentaje
+    vix: float | None = None  # índice de volatilidad del subyacente
 
 
 class ScreenerMeta(BaseModel):
@@ -200,6 +204,8 @@ class TickerOverview(BaseModel):
     high_52w: float | None = None
     low_52w: float | None = None
     hv_percentile_52w: float | None = None
+    vix: float | None = None  # índice de volatilidad del subyacente
+    arorc: float | None = None  # ARORC de la put ATM vendida, porcentaje
     call: AtmLeg | None = None
     put: AtmLeg | None = None
     error: str | None = None

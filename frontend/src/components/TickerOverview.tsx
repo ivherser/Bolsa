@@ -266,6 +266,21 @@ export default function TickerOverview({
                   <Info k="iv_atm" />
                   {arrow("atm_iv")}
                 </th>
+                <th rowSpan={2} className="sortable" onClick={() => toggleSort("vix")}>
+                  VIX
+                  <Info k="vix" />
+                  {arrow("vix")}
+                </th>
+                <th
+                  rowSpan={2}
+                  className="sortable"
+                  title="ARORC vendiendo la put ATM"
+                  onClick={() => toggleSort("arorc")}
+                >
+                  ARORC put
+                  <Info k="arorc_atm" />
+                  {arrow("arorc")}
+                </th>
                 <th colSpan={4} className="greek-group">
                   Call
                 </th>
@@ -373,6 +388,8 @@ export default function TickerOverview({
                   >
                     {it.atm_iv !== null ? `${nf.format(it.atm_iv)}%` : "—"}
                   </td>
+                  <td>{it.vix !== null ? nf.format(it.vix) : "—"}</td>
+                  <td>{it.arorc !== null ? `${nf.format(it.arorc)}%` : "—"}</td>
                   {it.error ? (
                     <td colSpan={8} className="overview-error">
                       {it.error}

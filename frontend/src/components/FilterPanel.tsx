@@ -14,6 +14,8 @@ interface Props {
 const SORT_OPTIONS: { value: SortField; label: string }[] = [
   { value: "ror_day", label: "RoR/día" },
   { value: "ror", label: "RoR" },
+  { value: "arorc", label: "ARORC" },
+  { value: "vix", label: "VIX" },
   { value: "pop", label: "POP" },
   { value: "iv", label: "IV" },
   { value: "delta", label: "|Delta|" },
